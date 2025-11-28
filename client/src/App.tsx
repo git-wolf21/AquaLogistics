@@ -1,29 +1,179 @@
-import { Switch, Route } from "wouter";
-import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
-
-function Router() {
-  return (
-    <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
+import { useState, useMemo } from 'react';
+import { User, WaterRecord } from '@/lib/types';
+import { initialUsers, useSortedUsers, getDistance, CURRENT_LOCATION } from '@/lib/mockData';
+import { UserManagement } from '@/components/UserManagement';
+import { exportToExcel } from '@/lib/excel';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Droplet, Save, Download, MapPin, History } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 function App() {
+  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [records, setRecords] = useState<WaterRecord[]>([]);
+  const sortedUsers = useSortedUsers(users);
+  const { toast } = useToast();
+
+  // Form State
+  const [selectedUserId, setSelectedUserId] = useState<string>("");
+  const [amount, setAmount] = useState<string>("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedUserId || !amount) {
+      toast({ title: "Error", description: "Please select a user and enter an amount", variant: "destructive" });
+      return;
+    }
+
+    const user = users.find(u => u.id === selectedUserId);
+    if (!user) return;
+
+    const newRecord: WaterRecord = {
+      userId: user.id,
+      userName: user.name,
+      amount: Number(amount),
+      timestamp: new Date().toLocaleString()
+    };
+
+    setRecords([newRecord, ...records]);
+    setAmount(""); // Reset amount
+    // We keep the user selected for convenience in field work
+    
+    toast({ 
+      title: "Record Saved", 
+      description: `Recorded ${newRecord.amount}L for ${user.name}`,
+      className: "bg-green-50 border-green-200"
+    });
+  };
+
+  const handleExport = () => {
+    if (records.length === 0) {
+      toast({ title: "No Data", description: "No records to export yet.", variant: "default" });
+      return;
+    }
+    exportToExcel(records);
+    toast({ title: "Exported", description: "Excel file downloaded successfully." });
+  };
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <div className="min-h-screen bg-gray-50 pb-20">
+      {/* Header */}
+      <header className="app-header bg-white shadow-sm">
+        <div className="flex-1 flex items-center gap-2">
+          <div className="bg-primary/10 p-2 rounded-full text-primary">
+            <Droplet className="w-5 h-5 fill-current" />
+          </div>
+          <h1 className="font-bold text-lg tracking-tight text-foreground">WaterLog</h1>
+        </div>
+        <UserManagement users={users} setUsers={setUsers} />
+      </header>
+
+      {/* Main Content */}
+      <main className="app-content px-4 py-6 max-w-md mx-auto space-y-6">
+        
+        {/* Input Card */}
+        <Card className="border-none shadow-md overflow-hidden">
+          <div className="h-2 bg-primary w-full" />
+          <CardHeader className="pb-4">
+            <CardTitle>New Entry</CardTitle>
+            <CardDescription>Record water consumption for nearby users.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              
+              <div className="space-y-2">
+                <Label htmlFor="user-select" className="text-sm font-medium text-muted-foreground">
+                  Select User (Sorted by Proximity)
+                </Label>
+                <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                  <SelectTrigger id="user-select" className="h-12 text-base bg-white border-input focus:ring-2 ring-primary/20">
+                    <SelectValue placeholder="Select a user..." />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {sortedUsers.map(user => {
+                      // Mock distance calc for display
+                      const dist = getDistance(CURRENT_LOCATION.lat, CURRENT_LOCATION.lon, user.lat, user.lon);
+                      return (
+                        <SelectItem key={user.id} value={user.id} className="py-3">
+                          <div className="flex flex-col items-start">
+                            <span className="font-medium">{user.id} - {user.name}</span>
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <MapPin className="w-3 h-3" /> {dist < 1000 ? `${dist}m` : `${(dist/1000).toFixed(1)}km`} away
+                            </span>
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="amount" className="text-sm font-medium text-muted-foreground">
+                  Consumption (Litres)
+                </Label>
+                <div className="relative">
+                  <Input 
+                    id="amount"
+                    type="number" 
+                    placeholder="000" 
+                    value={amount}
+                    onChange={(e) => {
+                      if (e.target.value.length <= 3) setAmount(e.target.value);
+                    }}
+                    className="h-16 text-3xl font-mono tracking-widest text-center bg-white border-input focus:ring-2 ring-primary/20"
+                  />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">L</span>
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full h-12 text-base font-semibold shadow-lg shadow-primary/20 active:shadow-none transition-all hover:translate-y-[-1px] active:translate-y-[1px]">
+                <Save className="w-4 h-4 mr-2" /> Save Record
+              </Button>
+
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Recent Records / Export */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="font-semibold text-muted-foreground flex items-center gap-2">
+              <History className="w-4 h-4" /> Recent Records
+            </h3>
+            {records.length > 0 && (
+              <Button variant="outline" size="sm" onClick={handleExport} className="h-8 text-xs gap-1">
+                <Download className="w-3 h-3" /> Export Excel
+              </Button>
+            )}
+          </div>
+
+          {records.length === 0 ? (
+            <div className="text-center py-10 text-muted-foreground bg-white/50 rounded-xl border border-dashed border-border">
+              No records today.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {records.map((record, idx) => (
+                <div key={idx} className="bg-white p-3 rounded-lg shadow-sm border border-border flex items-center justify-between animate-in slide-in-from-bottom-2 duration-300">
+                  <div>
+                    <div className="font-medium text-sm">{record.userName}</div>
+                    <div className="text-xs text-muted-foreground">{record.timestamp}</div>
+                  </div>
+                  <div className="font-mono font-bold text-primary text-lg">
+                    {record.amount}L
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }
 
