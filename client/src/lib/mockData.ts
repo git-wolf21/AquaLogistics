@@ -1,15 +1,16 @@
 import { useState, useEffect } from 'react';
 import { User, WaterRecord } from './types';
 
-// Mock "Current Location" - roughly in the center of our mock users
-export const CURRENT_LOCATION = { lat: 40.7128, lon: -74.0060 };
+// Mock "Current Location" - Roughly in General Alvear/San Rafael, Mendoza, Argentina
+// Updated to match the request coordinates (-34, -68)
+export const CURRENT_LOCATION = { lat: -34.6083, lon: -68.3333 };
 
 export const initialUsers: User[] = [
-  { id: "10001", name: "Juan Pérez", lat: 40.7128, lon: -74.0060 }, // 0m away
-  { id: "10002", name: "María García", lat: 40.7130, lon: -74.0065 }, // ~50m away
-  { id: "10003", name: "Carlos López", lat: 40.7150, lon: -74.0090 }, // ~300m away
-  { id: "10004", name: "Ana Martínez", lat: 40.7200, lon: -74.0100 }, // ~1km away
-  { id: "10005", name: "Luis González", lat: 40.7000, lon: -74.0200 }, // Far away
+  { id: "10001", name: "Juan Pérez", lat: -34.6080, lon: -68.3330 }, // Very close
+  { id: "10002", name: "María García", lat: -34.6090, lon: -68.3340 }, // Close
+  { id: "10003", name: "Carlos López", lat: -34.6150, lon: -68.3400 }, // Moderate distance
+  { id: "10004", name: "Ana Martínez", lat: -34.6200, lon: -68.3500 }, // Farther
+  { id: "10005", name: "Luis González", lat: -34.5900, lon: -68.3200 }, // North
 ];
 
 export function useLocalStorage<T>(key: string, initialValue: T) {
