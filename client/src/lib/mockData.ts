@@ -1,16 +1,40 @@
 import { useState, useEffect } from 'react';
-import { User } from './types';
+import { User, WaterRecord } from './types';
 
 // Mock "Current Location" - roughly in the center of our mock users
 export const CURRENT_LOCATION = { lat: 40.7128, lon: -74.0060 };
 
 export const initialUsers: User[] = [
-  { id: "10001", name: "John Doe", lat: 40.7128, lon: -74.0060 }, // 0m away
-  { id: "10002", name: "Jane Smith", lat: 40.7130, lon: -74.0065 }, // ~50m away
-  { id: "10003", name: "Bob Johnson", lat: 40.7150, lon: -74.0090 }, // ~300m away
-  { id: "10004", name: "Alice Brown", lat: 40.7200, lon: -74.0100 }, // ~1km away
-  { id: "10005", name: "Charlie Davis", lat: 40.7000, lon: -74.0200 }, // Far away
+  { id: "10001", name: "Juan Pérez", lat: 40.7128, lon: -74.0060 }, // 0m away
+  { id: "10002", name: "María García", lat: 40.7130, lon: -74.0065 }, // ~50m away
+  { id: "10003", name: "Carlos López", lat: 40.7150, lon: -74.0090 }, // ~300m away
+  { id: "10004", name: "Ana Martínez", lat: 40.7200, lon: -74.0100 }, // ~1km away
+  { id: "10005", name: "Luis González", lat: 40.7000, lon: -74.0200 }, // Far away
 ];
+
+export function useLocalStorage<T>(key: string, initialValue: T) {
+  const [storedValue, setStoredValue] = useState<T>(() => {
+    try {
+      const item = window.localStorage.getItem(key);
+      return item ? JSON.parse(item) : initialValue;
+    } catch (error) {
+      console.error(error);
+      return initialValue;
+    }
+  });
+
+  const setValue = (value: T | ((val: T) => T)) => {
+    try {
+      const valueToStore = value instanceof Function ? value(storedValue) : value;
+      setStoredValue(valueToStore);
+      window.localStorage.setItem(key, JSON.stringify(valueToStore));
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  return [storedValue, setValue] as const;
+}
 
 // Simple Haversine formula for distance in meters
 export function getDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {

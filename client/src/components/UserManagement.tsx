@@ -22,7 +22,7 @@ export function UserManagement({ users, setUsers }: UserManagementProps) {
 
   const handleAddUser = () => {
     if (!newUser.id || !newUser.name) {
-      toast({ title: "Error", description: "ID and Name are required", variant: "destructive" });
+      toast({ title: "Error", description: "ID y Nombre son requeridos", variant: "destructive" });
       return;
     }
     
@@ -35,7 +35,7 @@ export function UserManagement({ users, setUsers }: UserManagementProps) {
 
     setUsers([...users, user]);
     setNewUser({});
-    toast({ title: "User Added", description: `${user.name} added successfully.` });
+    toast({ title: "Usuario Agregado", description: `${user.name} agregado exitosamente.` });
   };
 
   const handleDeleteUser = (id: string) => {
@@ -58,15 +58,15 @@ export function UserManagement({ users, setUsers }: UserManagementProps) {
         // Basic mapping - expects ID, Name, Lat, Lon columns (case insensitive)
         const mappedUsers: User[] = data.map(row => ({
           id: String(row.ID || row.id || Math.random().toString().substr(2, 5)),
-          name: row.Name || row.name || "Unknown",
+          name: row.Name || row.name || "Desconocido",
           lat: Number(row.Lat || row.lat || 0),
           lon: Number(row.Lon || row.lon || 0)
         }));
 
         setUsers([...users, ...mappedUsers]);
-        toast({ title: "Import Successful", description: `Imported ${mappedUsers.length} users.` });
+        toast({ title: "Importación Exitosa", description: `Se importaron ${mappedUsers.length} usuarios.` });
       } catch (err) {
-        toast({ title: "Import Failed", description: "Could not parse Excel file.", variant: "destructive" });
+        toast({ title: "Error de Importación", description: "No se pudo procesar el archivo Excel.", variant: "destructive" });
       }
     };
     reader.readAsBinaryString(file);
@@ -86,14 +86,14 @@ export function UserManagement({ users, setUsers }: UserManagementProps) {
             <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-zinc-300 mb-8" />
             
             <div className="max-w-md mx-auto">
-              <Drawer.Title className="font-semibold text-xl mb-4">User Management</Drawer.Title>
+              <Drawer.Title className="font-semibold text-xl mb-4">Gestión de Usuarios</Drawer.Title>
               
               {/* Add User Section */}
               <div className="space-y-4 mb-8 border-b pb-6">
-                <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Add New User</h3>
+                <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Agregar Nuevo Usuario</h3>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label htmlFor="uid">User ID</Label>
+                    <Label htmlFor="uid">Número de Medidor</Label>
                     <Input 
                       id="uid" 
                       placeholder="10001" 
@@ -102,16 +102,16 @@ export function UserManagement({ users, setUsers }: UserManagementProps) {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="uname">Name</Label>
+                    <Label htmlFor="uname">Nombre</Label>
                     <Input 
                       id="uname" 
-                      placeholder="John Doe" 
+                      placeholder="Juan Pérez" 
                       value={newUser.name || ''} 
                       onChange={e => setNewUser({...newUser, name: e.target.value})}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="ulat">Latitude</Label>
+                    <Label htmlFor="ulat">Latitud</Label>
                     <Input 
                       id="ulat" 
                       type="number" 
@@ -121,7 +121,7 @@ export function UserManagement({ users, setUsers }: UserManagementProps) {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="ulon">Longitude</Label>
+                    <Label htmlFor="ulon">Longitud</Label>
                     <Input 
                       id="ulon" 
                       type="number" 
@@ -132,13 +132,13 @@ export function UserManagement({ users, setUsers }: UserManagementProps) {
                   </div>
                 </div>
                 <Button onClick={handleAddUser} className="w-full gap-2">
-                  <UserPlus className="w-4 h-4" /> Add User
+                  <UserPlus className="w-4 h-4" /> Agregar Usuario
                 </Button>
               </div>
 
               {/* Bulk Upload */}
               <div className="space-y-4 mb-8 border-b pb-6">
-                <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Bulk Upload</h3>
+                <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Carga Masiva</h3>
                 <div className="flex items-center gap-3">
                   <Input 
                     type="file" 
@@ -148,12 +148,12 @@ export function UserManagement({ users, setUsers }: UserManagementProps) {
                   />
                   <Upload className="w-4 h-4 text-muted-foreground" />
                 </div>
-                <p className="text-xs text-muted-foreground">Upload Excel (.xlsx) with columns: ID, Name, Lat, Lon</p>
+                <p className="text-xs text-muted-foreground">Subir Excel (.xlsx) con columnas: ID, Name, Lat, Lon</p>
               </div>
 
               {/* User List */}
               <div className="space-y-4">
-                <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Current Users ({users.length})</h3>
+                <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Usuarios Actuales ({users.length})</h3>
                 <div className="space-y-2">
                   {users.map(user => (
                     <div key={user.id} className="flex items-center justify-between p-3 bg-secondary/50 rounded-lg border border-border/50">

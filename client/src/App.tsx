@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { User, WaterRecord } from '@/lib/types';
-import { initialUsers, useSortedUsers, getDistance, CURRENT_LOCATION } from '@/lib/mockData';
+import { initialUsers, useSortedUsers, getDistance, CURRENT_LOCATION, useLocalStorage } from '@/lib/mockData';
 import { UserManagement } from '@/components/UserManagement';
 import { exportToExcel } from '@/lib/excel';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,9 @@ import { Droplet, Save, Download, MapPin, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 function App() {
-  const [users, setUsers] = useState<User[]>(initialUsers);
-  const [records, setRecords] = useState<WaterRecord[]>([]);
+  const [users, setUsers] = useLocalStorage<User[]>('waterlog-users', initialUsers);
+  const [records, setRecords] = useLocalStorage<WaterRecord[]>('waterlog-records', []);
+  
   const sortedUsers = useSortedUsers(users);
   const { toast } = useToast();
 
@@ -25,7 +26,7 @@ function App() {
     e.preventDefault();
     
     if (!selectedUserId || !amount) {
-      toast({ title: "Error", description: "Please select a user and enter an amount", variant: "destructive" });
+      toast({ title: "Error", description: "Por favor selecciona un usuario e ingresa un monto", variant: "destructive" });
       return;
     }
 
@@ -36,7 +37,7 @@ function App() {
       userId: user.id,
       userName: user.name,
       amount: Number(amount),
-      timestamp: new Date().toLocaleString()
+      timestamp: new Date().toLocaleString('es-ES')
     };
 
     setRecords([newRecord, ...records]);
@@ -44,19 +45,19 @@ function App() {
     // We keep the user selected for convenience in field work
     
     toast({ 
-      title: "Record Saved", 
-      description: `Recorded ${newRecord.amount}L for ${user.name}`,
+      title: "Registro Guardado", 
+      description: `Registrado ${newRecord.amount}m³ para ${user.name}`,
       className: "bg-green-50 border-green-200"
     });
   };
 
   const handleExport = () => {
     if (records.length === 0) {
-      toast({ title: "No Data", description: "No records to export yet.", variant: "default" });
+      toast({ title: "Sin Datos", description: "No hay registros para exportar.", variant: "default" });
       return;
     }
     exportToExcel(records);
-    toast({ title: "Exported", description: "Excel file downloaded successfully." });
+    toast({ title: "Exportado", description: "Archivo Excel descargado exitosamente." });
   };
 
   return (
@@ -67,7 +68,7 @@ function App() {
           <div className="bg-primary/10 p-2 rounded-full text-primary">
             <Droplet className="w-5 h-5 fill-current" />
           </div>
-          <h1 className="font-bold text-lg tracking-tight text-foreground">WaterLog</h1>
+          <h1 className="font-bold text-lg tracking-tight text-foreground">Registro Hídrico</h1>
         </div>
         <UserManagement users={users} setUsers={setUsers} />
       </header>
@@ -79,19 +80,19 @@ function App() {
         <Card className="border-none shadow-md overflow-hidden">
           <div className="h-2 bg-primary w-full" />
           <CardHeader className="pb-4">
-            <CardTitle>New Entry</CardTitle>
-            <CardDescription>Record water consumption for nearby users.</CardDescription>
+            <CardTitle>Nueva Entrada</CardTitle>
+            <CardDescription>Registrar consumo de agua para medidores cercanos.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               
               <div className="space-y-2">
                 <Label htmlFor="user-select" className="text-sm font-medium text-muted-foreground">
-                  Select User (Sorted by Proximity)
+                  Seleccionar Medidor (Por proximidad)
                 </Label>
                 <Select value={selectedUserId} onValueChange={setSelectedUserId}>
                   <SelectTrigger id="user-select" className="h-12 text-base bg-white border-input focus:ring-2 ring-primary/20">
-                    <SelectValue placeholder="Select a user..." />
+                    <SelectValue placeholder="Selecciona un medidor..." />
                   </SelectTrigger>
                   <SelectContent className="max-h-[300px]">
                     {sortedUsers.map(user => {
@@ -102,7 +103,7 @@ function App() {
                           <div className="flex flex-col items-start">
                             <span className="font-medium">{user.id} - {user.name}</span>
                             <span className="text-xs text-muted-foreground flex items-center gap-1">
-                              <MapPin className="w-3 h-3" /> {dist < 1000 ? `${dist}m` : `${(dist/1000).toFixed(1)}km`} away
+                              <MapPin className="w-3 h-3" /> {dist < 1000 ? `${dist}m` : `${(dist/1000).toFixed(1)}km`} lejos
                             </span>
                           </div>
                         </SelectItem>
@@ -114,25 +115,25 @@ function App() {
 
               <div className="space-y-2">
                 <Label htmlFor="amount" className="text-sm font-medium text-muted-foreground">
-                  Consumption (Litres)
+                  Consumo (m³)
                 </Label>
                 <div className="relative">
                   <Input 
                     id="amount"
                     type="number" 
-                    placeholder="000" 
+                    placeholder="0000" 
                     value={amount}
                     onChange={(e) => {
-                      if (e.target.value.length <= 3) setAmount(e.target.value);
+                      if (e.target.value.length <= 4) setAmount(e.target.value);
                     }}
                     className="h-16 text-3xl font-mono tracking-widest text-center bg-white border-input focus:ring-2 ring-primary/20"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">L</span>
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">m³</span>
                 </div>
               </div>
 
               <Button type="submit" className="w-full h-12 text-base font-semibold shadow-lg shadow-primary/20 active:shadow-none transition-all hover:translate-y-[-1px] active:translate-y-[1px]">
-                <Save className="w-4 h-4 mr-2" /> Save Record
+                <Save className="w-4 h-4 mr-2" /> Guardar Registro
               </Button>
 
             </form>
@@ -143,18 +144,18 @@ function App() {
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1">
             <h3 className="font-semibold text-muted-foreground flex items-center gap-2">
-              <History className="w-4 h-4" /> Recent Records
+              <History className="w-4 h-4" /> Registros Recientes
             </h3>
             {records.length > 0 && (
               <Button variant="outline" size="sm" onClick={handleExport} className="h-8 text-xs gap-1">
-                <Download className="w-3 h-3" /> Export Excel
+                <Download className="w-3 h-3" /> Exportar Excel
               </Button>
             )}
           </div>
 
           {records.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground bg-white/50 rounded-xl border border-dashed border-border">
-              No records today.
+              Sin registros hoy.
             </div>
           ) : (
             <div className="space-y-2">
@@ -165,7 +166,7 @@ function App() {
                     <div className="text-xs text-muted-foreground">{record.timestamp}</div>
                   </div>
                   <div className="font-mono font-bold text-primary text-lg">
-                    {record.amount}L
+                    {record.amount}m³
                   </div>
                 </div>
               ))}
