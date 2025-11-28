@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Droplet, Save, Download, MapPin, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Toaster } from "@/components/ui/toaster";
 
 function App() {
   const [users, setUsers] = useLocalStorage<User[]>('waterlog-users', initialUsers);
@@ -174,6 +175,7 @@ function App() {
           )}
         </div>
       </main>
+      <Toaster />
     </div>
   );
 }
