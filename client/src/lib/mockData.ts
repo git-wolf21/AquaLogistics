@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { User, WaterRecord } from './types';
 
-// Mock "Current Location" - Roughly in General Alvear/San Rafael, Mendoza, Argentina
-// Updated to match the request coordinates (-34, -68)
-export const CURRENT_LOCATION = { lat: -34.6083, lon: -68.3333 };
+// Default fallback location (General Alvear/San Rafael)
+export const DEFAULT_LOCATION = { lat: -34.6083, lon: -68.3333 };
 
 export const initialUsers: User[] = [
   { id: "10001", name: "Juan Pérez", lat: -34.6080, lon: -68.3330 }, // Very close
@@ -53,18 +52,18 @@ export function getDistance(lat1: number, lon1: number, lat2: number, lon2: numb
   return Math.round(R * c); // Distance in meters
 }
 
-export function useSortedUsers(users: User[]) {
+export function useSortedUsers(users: User[], currentLocation: { lat: number, lon: number }) {
   const [sorted, setSorted] = useState<User[]>(users);
 
   useEffect(() => {
-    // Sort by distance to "current location"
+    // Sort by distance to current location
     const sortedList = [...users].sort((a, b) => {
-      const distA = getDistance(CURRENT_LOCATION.lat, CURRENT_LOCATION.lon, a.lat, a.lon);
-      const distB = getDistance(CURRENT_LOCATION.lat, CURRENT_LOCATION.lon, b.lat, b.lon);
+      const distA = getDistance(currentLocation.lat, currentLocation.lon, a.lat, a.lon);
+      const distB = getDistance(currentLocation.lat, currentLocation.lon, b.lat, b.lon);
       return distA - distB;
     });
     setSorted(sortedList);
-  }, [users]);
+  }, [users, currentLocation]);
 
   return sorted;
 }

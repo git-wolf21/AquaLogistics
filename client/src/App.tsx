@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { User, WaterRecord } from '@/lib/types';
-import { initialUsers, useSortedUsers, getDistance, CURRENT_LOCATION, useLocalStorage } from '@/lib/mockData';
+import { initialUsers, useSortedUsers, getDistance, DEFAULT_LOCATION, useLocalStorage } from '@/lib/mockData';
 import { UserManagement } from '@/components/UserManagement';
 import { exportToExcel } from '@/lib/excel';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Droplet, Save, Download, MapPin, History } from 'lucide-react';
+import { Droplet, Save, Download, MapPin, History, Navigation, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Toaster } from "@/components/ui/toaster";
 
@@ -16,12 +16,45 @@ function App() {
   const [users, setUsers] = useLocalStorage<User[]>('waterlog-users', initialUsers);
   const [records, setRecords] = useLocalStorage<WaterRecord[]>('waterlog-records', []);
   
-  const sortedUsers = useSortedUsers(users);
+  // GPS State
+  const [currentLocation, setCurrentLocation] = useState(DEFAULT_LOCATION);
+  const [gpsStatus, setGpsStatus] = useState<'loading' | 'active' | 'error'>('loading');
+  
+  const sortedUsers = useSortedUsers(users, currentLocation);
   const { toast } = useToast();
 
   // Form State
   const [selectedUserId, setSelectedUserId] = useState<string>("");
   const [amount, setAmount] = useState<string>("");
+
+  // Initialize GPS
+  useEffect(() => {
+    if ("geolocation" in navigator) {
+      const watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          setCurrentLocation({
+            lat: position.coords.latitude,
+            lon: position.coords.longitude
+          });
+          setGpsStatus('active');
+        },
+        (error) => {
+          console.error("GPS Error:", error);
+          setGpsStatus('error');
+          toast({ 
+            title: "GPS Inactivo", 
+            description: "Usando ubicación por defecto. Activa el GPS para mejor precisión.",
+            variant: "destructive"
+          });
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+
+      return () => navigator.geolocation.clearWatch(watchId);
+    } else {
+      setGpsStatus('error');
+    }
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +76,6 @@ function App() {
 
     setRecords([newRecord, ...records]);
     setAmount(""); // Reset amount
-    // We keep the user selected for convenience in field work
     
     toast({ 
       title: "Registro Guardado", 
@@ -69,7 +101,18 @@ function App() {
           <div className="bg-primary/10 p-2 rounded-full text-primary">
             <Droplet className="w-5 h-5 fill-current" />
           </div>
-          <h1 className="font-bold text-lg tracking-tight text-foreground">Registro Hídrico</h1>
+          <div>
+            <h1 className="font-bold text-lg tracking-tight text-foreground leading-tight">Registro Hídrico</h1>
+            <div className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              {gpsStatus === 'active' ? (
+                <span className="text-green-600 flex items-center gap-1"><Navigation className="w-3 h-3" /> GPS Activo</span>
+              ) : gpsStatus === 'loading' ? (
+                <span className="text-amber-600 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Buscando GPS...</span>
+              ) : (
+                <span className="text-red-500 flex items-center gap-1"><Navigation className="w-3 h-3" /> Sin GPS</span>
+              )}
+            </div>
+          </div>
         </div>
         <UserManagement users={users} setUsers={setUsers} />
       </header>
@@ -98,7 +141,7 @@ function App() {
                   <SelectContent className="max-h-[300px]">
                     {sortedUsers.map(user => {
                       // Mock distance calc for display
-                      const dist = getDistance(CURRENT_LOCATION.lat, CURRENT_LOCATION.lon, user.lat, user.lon);
+                      const dist = getDistance(currentLocation.lat, currentLocation.lon, user.lat, user.lon);
                       return (
                         <SelectItem key={user.id} value={user.id} className="py-3">
                           <div className="flex flex-col items-start">
